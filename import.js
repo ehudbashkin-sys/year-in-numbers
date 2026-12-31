@@ -71,16 +71,17 @@ function facts(sheets,filename){
 window.linkedinWorkbook={unzip,readSheets,facts};
 async function importFile(file){
  if(!file)return;
- const out=$('import-status');out.textContent='Reading your workbook locally…';
+ const out=$('import-status');out.classList.remove('error');out.textContent='Reading your workbook locally…';
  try{
   const {data,period}=facts(readSheets(await unzip(file)),file.name);
   const metrics=Object.keys(data).filter(k=>!['name','year'].includes(k));
   if(!metrics.length)throw Error('No supported LinkedIn analytics found. Export your Creator Analytics XLSX file and try again.');
+  window.clearImported();
   for(const key of ['impressions','growth','reach','outside','newFollowers','followers','engagements','reactions','comments','top','posts'])$(key).value='';
-  for(const [k,v] of Object.entries(data))if($(k))$(k).value=v;
+  for(const [k,v] of Object.entries(data))if($(k)){$(k).value=v;window.markImported(k,true);}
   document.getElementById('form').dispatchEvent(new Event('input',{bubbles:true}));
-  out.textContent='Imported '+metrics.length+' metrics'+(period?' ('+period+')':'')+'. Review the numbers and fill in any missing fields before downloading.';
- }catch(err){out.textContent='Unable to import: '+err.message;}
+  out.textContent='Imported '+metrics.length+' metrics'+(period?' ('+period+')':'')+'. Green fields are filled automatically. Blank optional metrics are skipped in your animation.';
+ }catch(err){out.classList.add('error');out.textContent='Unable to import: '+err.message;}
 }
 const area=$('import-area'), input=$('linkedin-file');
 input.addEventListener('change',()=>{importFile(input.files[0]);input.value='';});
